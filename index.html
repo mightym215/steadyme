@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SteadyMe: a planner that fixes your week when plans change</title>
+<meta name="description" content="Tell SteadyMe what changed, like a new shift or a paper that's taking longer, and it moves only the study time it has to. Free, private, and nothing to sign up for.">
+<meta name="theme-color" content="#5540E0">
+<link rel="canonical" href="https://mightym215.github.io/steadyme/">
+<meta property="og:type" content="website"><meta property="og:title" content="SteadyMe"><meta property="og:description" content="A planner for college students that fixes your week when plans change.">
+<meta property="og:url" content="https://mightym215.github.io/steadyme/"><meta property="og:image" content="https://mightym215.github.io/steadyme/cover.jpg"><meta name="twitter:card" content="summary_large_image">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<link rel="icon" href="logo.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+<script type="module" src="src/app.js"></script>
+</head>
+<body>
+<header class="top">
+  <div class="bar">
+    <a class="brand" href="./"><img src="logo.svg" alt="" width="44" height="44">SteadyMe</a>
+    <nav>
+      <button type="button" data-open="add">Add</button>
+      <button type="button" data-open="import">Import</button>
+      <button type="button" data-open="hours">Your hours</button>
+      <button type="button" data-open="more">More</button>
+    </nav>
+  </div>
+  <form class="say" id="say" autocomplete="off">
+    <label for="what">What changed?</label>
+    <div class="field"><input id="what" name="what" placeholder="I picked up a shift Thursday 5 to 9" enterkeyhint="go" maxlength="200"><button type="submit">Fix my week</button></div>
+    <div id="tries" class="tries"></div>
+    <div id="reply" class="reply" role="status"></div>
+  </form>
+</header>
+<main id="main"></main>
+<dialog id="sheet"></dialog>
+<div id="toast" class="toast" role="status"></div>
+<noscript><p style="padding:24px">SteadyMe plans your week right in this page, so it needs JavaScript turned on.</p></noscript>
+</body>
+</html>
