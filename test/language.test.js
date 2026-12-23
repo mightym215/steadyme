@@ -46,6 +46,18 @@ test('days that are gone', () => {
   assert.equal(say("I can't study Friday").change.event.end, 1440);
 });
 
+test('days off every week', () => {
+  for (const text of ['no studying on Sundays', 'keep sundays free', 'I take Sundays off', "I don't study on Sundays", 'every Sunday is a rest day']) {
+    assert.deepEqual(say(text).change, { type: 'settings', with: { off: [0] } }, text);
+  }
+  const state = student();
+  state.settings = { ...state.settings, off: [0] };
+  assert.deepEqual(say('saturdays off', state).change.with.off, [0, 6]);
+  assert.match(say('no studying every monday through saturday', state).unclear, /at least one/);
+  assert.deepEqual(say("I'm away every Friday").change.event.repeat, { days: [5] }, 'not only this Friday');
+  assert.equal(say('day off Friday').change.event.date, on(4), 'one day is still just one day');
+});
+
 test('cancelling', () => {
   assert.deepEqual(say('cancel gym Tuesday').change, { type: 'drop-event', id: 'gym', date: on(1) });
   assert.deepEqual(say('skip gym').change, { type: 'drop-event', id: 'gym', date: on(1) });

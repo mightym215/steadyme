@@ -1,4 +1,4 @@
-import { addDays, clock, dayLabel, dayName, daysBetween, long, rightNow, shortDate, span } from './time.js';
+import { NAMES, addDays, weekday, clock, dayLabel, dayName, daysBetween, long, rightNow, shortDate, span } from './time.js';
 import { KINDS, apply, busyOn, emptyState, expected, guessKind, newId, paceOf } from './model.js';
 import { makePlan, waysOut } from './planner.js';
 import { compare, firstThings, whyHere } from './explain.js';
@@ -234,14 +234,14 @@ function shortBar(s) {
   const total = list.reduce((n, x) => n + x.minutes, 0);
   const names = list.map((x) => `${taskOf(s, x.taskId)?.title} (${long(x.minutes)})`);
   const label = ({ label: l, still }) => {
-    const text = { most: () => `Study up to ${long(l.minutes)} a day`, sleep: () => `Stay up until ${clock(l.minutes)}`, extend: () => `Get ${l.days} more day${l.days === 1 ? '' : 's'} on ${taskOf(s, l.taskId).title}`, skip: () => `Skip ${s.events.find((e) => e.id === l.eventId).title} ${dayLabel(l.date, now().date)}` }[l.kind]();
+    const text = { most: () => `Study up to ${long(l.minutes)} a day`, sleep: () => `Stay up until ${clock(l.minutes)}`, extend: () => `Get ${l.days} more day${l.days === 1 ? '' : 's'} on ${taskOf(s, l.taskId).title}`, work: () => `Study on ${NAMES[l.day]}s`, skip: () => `Skip ${s.events.find((e) => e.id === l.eventId).title} ${dayLabel(l.date, now().date)}` }[l.kind]();
     return [text, h('small', {}, still ? `Still ${long(still)} short` : 'Then it all fits')];
   };
   const ways = waysOut(s, now(), apply);
   return h('section', { class: 'short' },
     h('h2', {}, `You're ${long(total)} short`),
     h('p', {}, `There aren't enough open hours for ${listOf(names)}. ${ways.length ? 'Any of these would help:' : 'Something has to give: ask for more time, or do less of it.'}`),
-    h('div', {}, ways.map((w) => h('button', { type: 'button', onclick: () => { const { kind } = w.label; const base = preview; if (base) { past.push(state); state = base.state; short = base.short; preview = null; save(); } propose(w.change, { most: 'More study time each day', sleep: 'A later night', extend: 'More time to finish', skip: 'Skipping one thing' }[kind]); } }, label(w)))));
+    h('div', {}, ways.map((w) => h('button', { type: 'button', onclick: () => { const { kind } = w.label; const base = preview; if (base) { past.push(state); state = base.state; short = base.short; preview = null; save(); } propose(w.change, { most: 'More study time each day', sleep: 'A later night', work: 'One less day off', extend: 'More time to finish', skip: 'Skipping one thing' }[kind]); } }, label(w)))));
 }
 
 function catchUp() {
@@ -346,7 +346,7 @@ function weekView(s) {
       };
       return h('div', { class: 'day', vars: { height: `${tall}px` } },
         s.settings.energy.map((e, k) => {
-          const b = e >= 0.75 && box({ start: 360 + k * 180, end: 540 + k * 180 });
+          const b = e >= 0.75 && !(s.settings.off ?? []).includes(weekday(c.date)) && box({ start: 360 + k * 180, end: 540 + k * 180 });
           return b && h('div', { class: 'sharp', vars: b });
         }),
         (preview?.diff.moved ?? []).map((m) => m.from).concat(preview?.diff.removed ?? []).map((g) => {
@@ -502,17 +502,20 @@ const open = {
     if (busyWithPreview()) return;
     const s = state.settings;
     const half = (a, b) => Array.from({ length: (b - a) / 30 + 1 }, (_, i) => [a + i * 30, clock(a + i * 30)]);
+    const full = h('p', { role: 'alert', vars: { color: 'var(--alert)', 'font-weight': 600 } });
     const names = ['6 to 9am', '9 to noon', 'Noon to 3', '3 to 6pm', '6 to 9pm', 'After 9'];
     const form = h('form', { onsubmit: (e) => {
       e.preventDefault();
       const f = new FormData(form);
-      propose({ type: 'settings', with: { wake: +f.get('wake'), sleep: +f.get('sleep'), most: +f.get('most'), energy: names.map((_, i) => +f.get(`e${i}`) / 100) } }, 'New hours');
+      if (f.getAll('off').length > 6) { full.textContent = 'Keep at least one day to study.'; return; }
+      propose({ type: 'settings', with: { off: f.getAll('off').map(Number), wake: +f.get('wake'), sleep: +f.get('sleep'), most: +f.get('most'), energy: names.map((_, i) => +f.get(`e${i}`) / 100) } }, 'New hours');
     } },
       h('h2', {}, 'Your hours'),
       h('h3', {}, 'When do you focus best?'),
       h('p', {}, 'Raise the times you feel sharp. Hard work goes there first.'),
       h('div', { class: 'energy' }, names.map((n, i) => h('label', {}, h('input', { type: 'range', name: `e${i}`, min: '10', max: '100', step: '5', value: String(Math.round(s.energy[i] * 100)), 'aria-label': `Focus from ${n}`, vars: { '--v': `${s.energy[i] * 100}%` }, oninput: (e) => e.target.style.setProperty('--v', `${e.target.value}%`) }), n))),
       h('div', { class: 'row' }, field('Start no earlier than', h('select', { name: 'wake' }, options(half(360, 720), s.wake))), field('Stop by', h('select', { name: 'sleep' }, options(half(1200, 1560), s.sleep)))),
+      h('fieldset', { class: 'off' }, h('legend', {}, 'Days you never study'), [1, 2, 3, 4, 5, 6, 0].map((n) => h('label', {}, h('input', { type: 'checkbox', name: 'off', value: String(n), checked: (s.off ?? []).includes(n) }), h('span', {}, NAMES[n].slice(0, 3))))), full,
       field('Most study time in one day', h('select', { name: 'most' }, options([120, 180, 240, 300, 360, 420, 480, 540, 600].map((m) => [m, long(m)]), s.most))),
       h('div', { class: 'acts' }, h('button', { class: 'btn' }, 'See the new plan')));
     sheet(form);

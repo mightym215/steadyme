@@ -4,7 +4,7 @@
 // things that change a student's week, it answers instantly, and nothing typed
 // ever leaves the device. When it isn't sure it asks instead of guessing.
 
-import { addDays, dayLabel, dayName, long, span, clock, weekday, isDate } from './time.js';
+import { NAMES, addDays, dayLabel, dayName, long, span, clock, weekday, isDate } from './time.js';
 import { KINDS, guessKind, happensOn, newId } from './model.js';
 
 const DAYS = [['sunday', 'sun'], ['monday', 'mon'], ['tuesday', 'tues', 'tue'], ['wednesday', 'weds', 'wed'], ['thursday', 'thurs', 'thur', 'thu'], ['friday', 'fri'], ['saturday', 'sat']];
@@ -34,7 +34,8 @@ function dates(text, today) {
     rest = rest.replace(re, (...m) => (use(m) === false ? m[0] : ' '));
   };
 
-  take(new RegExp(`\\b(${DAY_WORD})\\b\\s*(?:through|thru|to|until|-)\\s*\\b(${DAY_WORD})\\b`, 'g'), ([, a, b]) => {
+  take(new RegExp(`\\b(every |each )?(${DAY_WORD})\\b\\s*(?:through|thru|to|until|-)\\s*\\b(${DAY_WORD})\\b`, 'g'), ([, how, a, b]) => {
+    if (how) every = true;
     let d = next(dayIndex(a));
     const end = dayIndex(b);
     for (let i = 0; i < 7; i++, d = addDays(d, 1)) {
@@ -217,6 +218,13 @@ export function understand(input, state, now) {
     if (hits.length) return which(hits, (x) => done(`${x.title} is done`, { type: 'finish-task', id: x.id, ...(t.length && { took: t.length }) }));
   }
 
+  // The same day off every week
+  if (d.every && d.dates.length && t.start === undefined && t.end === undefined && !t.length && has(/\b(off|free|rest days?|no (study(ing)?|homework|schoolwork)|(don't|won't|can't|never) (study|do homework|do schoolwork))\b/)) {
+    const off = [...new Set([...(state.settings.off ?? []), ...d.dates.map(weekday)])].sort();
+    if (off.length > 6) return { unclear: 'That leaves no days to study. Keep at least one.' };
+    return done(`No studying on ${[...new Set(d.dates.map(weekday))].map((n) => `${NAMES[n]}s`).join(' or ')}`, { type: 'settings', with: { off } });
+  }
+
   // Cancelled something
   if (has(/\b(cancel(l?ed|s)?|cancelling|skip|skipping|called off|no longer|dropp?(ed|ing)?|isn't happening|got moved off|no (class|practice|work|shift|meeting|lecture|gym|lab|rehearsal))\b/)) {
     const said = t.rest.replace(/\b(cancel\w*|skip\w*|called off|no longer|drop\w*|happening|no|class|isn't|if|want)\b/g, ' ');
@@ -294,6 +302,7 @@ export function understand(input, state, now) {
     if (has(/\b(sick|ill|not feeling|out of town|traveling|travelling|away|day off|off all day|all day|can't (work|study|do anything)|nothing on|free day|rest day|busy)\b/) && t.start === undefined && t.end === undefined && !t.length) {
       const list = d.dates.length ? d.dates : [today];
       const why = has(/\b(sick|ill|not feeling)\b/) ? 'Sick day' : has(/\b(town|travel|away)/) ? 'Away' : has(/\b(rest|off|free|nothing)\b/) ? 'Day off' : nameFrom(t.rest.replace(/\b(all day|can't study|study)\b/g, ' '), 'Busy', original);
+      if (d.every) return done(`${why}: every ${list.map(dayName).join(' and ')}`, { type: 'add-event', event: { id: newId('e'), title: why, date: list[0], start: 0, end: 1440, allDay: true, repeat: { days: [...new Set(list.map(weekday))] } } });
       const adds = list.map((date) => ({ type: 'add-event', event: { id: newId('e'), title: why, date, start: 0, end: 1440, allDay: true } }));
       return done(`${why}: ${list.map(day).join(' and ')}`, adds.length === 1 ? adds[0] : { type: 'all', changes: adds });
     }

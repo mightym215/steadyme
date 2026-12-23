@@ -3,8 +3,8 @@ import assert from 'node:assert/strict';
 import { SLOT, layout, makePlan, shortBy, waysOut, whatFits } from '../src/planner.js';
 import { apply, busyOn, leftOn } from '../src/model.js';
 import { breathing, compare, firstThings } from '../src/explain.js';
-import { daysBetween } from '../src/time.js';
-import { anyone, now, on, random, student, task } from './helpers.js';
+import { daysBetween, weekday } from '../src/time.js';
+import { anyone, now, on, random, restful, student, task } from './helpers.js';
 
 const planned = (state, at = now, options = {}) => {
   const result = makePlan(state, at, options);
@@ -21,7 +21,9 @@ function check(state, plan, short, at = now) {
     assert.ok(s.date > at.date || s.start >= at.minute, 'nothing planned in the past');
     assert.ok(s.date < t.due.date || (s.date === t.due.date && s.end <= t.due.minute + 1), `${t.title} is planned before it is due`);
     for (const b of busyOn(state.events, s.date)) assert.ok(s.end <= b.start || s.start >= b.end, `clear of ${b.event.title}`);
-    const { wake, sleep } = state.settings;
+    const { wake, sleep, off = [] } = state.settings;
+    const night = s.end <= sleep - 1440 ? 6 : 0; // 1am belongs to the night before
+    assert.ok(!off.includes((weekday(s.date) + night) % 7), 'days off stay off');
     assert.ok((s.start >= wake && s.end <= sleep) || s.end <= sleep - 1440, 'inside waking hours');
     for (let m = s.start; m < s.end; m += SLOT) {
       const key = `${s.date} ${m}`;
@@ -43,6 +45,31 @@ test('300 random students: every plan keeps every promise', () => {
     const { state, short } = planned(anyone(seed), now, { tries: 4000 });
     check(state, state.plan, short);
   }
+});
+
+test('300 random students with days off: the same promises, and the days stay free', () => {
+  let short = 0;
+  for (let seed = 0; seed < 300; seed++) {
+    const p = planned(restful(seed), now, { tries: 4000 });
+    check(p.state, p.state.plan, p.short);
+    if (p.short.length) short++;
+  }
+  assert.ok(short > 10, 'including weeks where taking the day off means something does not fit');
+});
+
+test('offers a day off back only when that would help', () => {
+  let offered = 0;
+  for (let seed = 0; seed < 100; seed++) {
+    const state = restful(seed);
+    state.settings.most = 120;
+    for (const way of waysOut(state, now, apply).filter((w) => w.label.kind === 'work')) {
+      offered++;
+      const after = apply(state, way.change);
+      assert.ok(!after.settings.off.includes(way.label.day));
+      assert.ok(shortBy(after, now) < shortBy(state, now));
+    }
+  }
+  assert.ok(offered > 10);
 });
 
 test('300 random students: still true after the week changes', () => {

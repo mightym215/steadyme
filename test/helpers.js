@@ -54,3 +54,9 @@ export function anyone(seed) {
   }
   return state;
 }
+
+/** The same students, with a day or two a week they never study. */
+export function restful(seed) {
+  const state = anyone(seed);
+  return { ...state, settings: { ...state.settings, off: [[0], [6], [0, 6], [3], [1, 5]][seed % 5] } };
+}

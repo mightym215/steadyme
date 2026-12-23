@@ -11,7 +11,7 @@
 // Step 3 can only make trades that keep every deadline, so what step 1 promised
 // is still true at the end.
 
-import { DAY, addDays, daysBetween } from './time.js';
+import { DAY, addDays, daysBetween, weekday } from './time.js';
 import { KINDS, busyOn, energyAt, leftOn } from './model.js';
 
 export const SLOT = 30;
@@ -49,6 +49,7 @@ export function layout(state, now) {
   const days = Math.min(70, furthest);
   const total = days * PER_DAY;
 
+  const off = new Set(settings.off ?? []);
   const free = new Uint8Array(total);
   const room = new Int32Array(days);
   for (let d = 0; d < days; d++) {
@@ -60,7 +61,9 @@ export function layout(state, now) {
       const awake = settings.sleep > DAY
         ? (at >= settings.wake || at + SLOT <= settings.sleep - DAY)
         : (at >= settings.wake && at + SLOT <= settings.sleep);
-      if (awake && base + s >= nowSlot) free[base + s] = 1;
+      // 1am on Sunday is still Saturday night, so it follows Saturday's rule.
+      const lateNight = at + SLOT <= settings.sleep - DAY;
+      if (awake && !off.has((weekday(date) + (lateNight ? 6 : 0)) % 7) && base + s >= nowSlot) free[base + s] = 1;
     }
     for (const { start, end } of busyOn(state.events, date)) {
       for (let s = Math.floor(start / SLOT); s < Math.ceil(end / SLOT) && s < PER_DAY; s++) free[base + s] = 0;
@@ -376,6 +379,8 @@ export function waysOut(state, now, apply) {
   }
   if (settings.sleep + 60 <= 1560) tryIt({ kind: 'sleep', minutes: settings.sleep + 60 }, { type: 'settings', with: { sleep: settings.sleep + 60 } });
 
+  for (const day of settings.off ?? []) tryIt({ kind: 'work', day }, { type: 'settings', with: { off: settings.off.filter((d) => d !== day) } });
+
   for (const t of grid.tasks) {
     if (fits.get(t.id) >= t.need) continue;
     for (const n of [1, 2, 3]) {
@@ -397,7 +402,7 @@ export function waysOut(state, now, apply) {
   return found
     .sort((a, b) => a.still - b.still)
     .filter((f) => {
-      const key = f.label.kind + (f.label.taskId ?? f.label.eventId ?? '');
+      const key = f.label.kind + (f.label.taskId ?? f.label.eventId ?? f.label.day ?? '');
       return seen.has(key) ? false : seen.add(key);
     })
     .slice(0, 4);

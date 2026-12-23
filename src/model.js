@@ -36,6 +36,7 @@ export const DEFAULTS = {
   wake: 8 * 60,
   sleep: 23 * 60,
   most: 5 * 60, // the most study time in one day
+  off: [], // weekdays with no studying, 0 is Sunday
   // Focus from 0 to 1 in three hour blocks, starting at 6am.
   energy: [0.4, 0.9, 0.5, 0.6, 0.8, 0.4],
 };

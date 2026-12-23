@@ -50,6 +50,7 @@ function readSettings(s = {}) {
     wake: whole(s.wake, 0, 1380) ? s.wake : DEFAULTS.wake,
     sleep: whole(s.sleep, 1200, 1560) ? s.sleep : DEFAULTS.sleep,
     most: whole(s.most, 30, 900) ? s.most : DEFAULTS.most,
+    off: DAYS(s.off).slice(0, 6),
     energy: energy.length === 6 && energy.every((e) => Number.isFinite(e) && e >= 0 && e <= 1) ? energy : [...DEFAULTS.energy],
   };
 }

@@ -3,11 +3,11 @@ import assert from 'node:assert/strict';
 import { readBackup } from '../src/backup.js';
 import { makePlan } from '../src/planner.js';
 import { apply } from '../src/model.js';
-import { anyone, now, random, student } from './helpers.js';
+import { anyone, now, random, restful, student } from './helpers.js';
 
 test('200 random weeks come back exactly as they were saved', () => {
   for (let seed = 1; seed <= 200; seed++) {
-    let state = anyone(seed);
+    let state = seed % 2 ? anyone(seed) : restful(seed);
     state.settings.energy = state.settings.energy.map((e) => Math.min(1, e));
     state.plan = makePlan(state, now, { tries: 500 }).sessions;
     if (state.plan.length > 1) Object.assign(state.plan[0], { did: true }) && Object.assign(state.plan[1], { pinned: true });
