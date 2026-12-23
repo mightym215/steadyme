@@ -27,7 +27,9 @@ SteadyMe shows what would move, where it would go, and why. Nothing changes unti
 - **Puts hard work where you're sharp.** You set when you focus best. Problem sets go there, readings fill the rest.
 - **Says what to do first, and why.** The order comes from how much room each thing has left, not just its date.
 - **Learns your pace.** If papers take you longer than you guess, the next one gets more time.
+- **Respects your days off.** Say "no studying on Sundays" and Sundays stay empty, every week. If something won't fit without one, it tells you.
 - **Reads Canvas and your calendar.** Import the .ics file from Canvas, Google, Apple or Outlook.
+- **Works without internet.** After the first visit it opens offline, and you can add it to your home screen.
 - **Keeps your life private.** Everything stays in your browser. There's no server, and the page isn't allowed to make outside connections.
 
 ## Does the planner work?
@@ -44,7 +46,28 @@ A plan takes about 15 ms on my test machine. Run it yourself with `npm run bench
 
 These are made up weeks. They show the planner does its job, **not that it helps real students**. That takes a pilot, and it's the next step.
 
+## When things go wrong
+
+| What happens | What SteadyMe does |
+| --- | --- |
+| The work doesn't fit | Says how many hours short you are, and only offers fixes it has already checked |
+| A sentence could mean two things | Asks which one |
+| A backup file is damaged | Brings back what's still good and says how much it had to leave out |
+| There's no internet | Keeps working from the copy saved on your device |
+| You take a change you regret | Undo |
+
 ## How it works
+
+```mermaid
+flowchart LR
+  You[What you typed] --> Language[Grammar]
+  File[Calendar file] --> Reader[Calendar reader]
+  Language -->|a change| Planner
+  Reader -->|a change| Planner[Planner: count, fit, improve]
+  Planner --> Preview[What moves and why]
+  Preview -->|you say yes| Saved[(This browser)]
+  Preview -->|never mind| Dropped[Nothing changes]
+```
 
 The week is cut into half hours. Planning takes three steps:
 
@@ -61,6 +84,7 @@ That order matters. The plan can get nicer, but never at the cost of a deadline.
 | [`src/planner.js`](src/planner.js) | The three steps, and the fixes when work doesn't fit |
 | [`src/language.js`](src/language.js) | Turns a sentence into a change |
 | [`src/ics.js`](src/ics.js) | Reads and writes calendar files |
+| [`src/backup.js`](src/backup.js) | Loads a backup, checking every field first |
 | [`src/explain.js`](src/explain.js) | What moved and why, and what to do first |
 | [`src/model.js`](src/model.js) | Tasks, plans, and your pace |
 
@@ -68,7 +92,7 @@ Plain JavaScript with no dependencies and no build step.
 
 ```bash
 npm start        # then open http://localhost:8000
-npm test         # 56 tests, including 600 random weeks checked end to end
+npm test         # 67 tests, including 900 random weeks checked end to end
 ```
 
 ## Where it came from
@@ -85,8 +109,8 @@ My teammates gave me the okay to take it forward on my own. I built this version
 ## Not there yet
 
 - Calendar files are a snapshot. When Canvas changes, you import again. It updates due dates and keeps your progress.
-- Your week lives in one browser. You can download a backup, but nothing syncs between devices.
+- Your week lives in one browser. You can move it with a backup file, but nothing syncs between devices.
 - It only reads English.
-- Monthly repeating events only count once.
+- Yearly events and unusual monthly patterns only count once.
 
 MIT licensed. The typeface is [Albert Sans](fonts/LICENSE-albert.txt).

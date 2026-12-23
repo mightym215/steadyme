@@ -1,0 +1,15 @@
+{
+  "name": "SteadyMe",
+  "short_name": "SteadyMe",
+  "description": "A planner for college students that fixes your week when plans change",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#5540E0",
+  "theme_color": "#5540E0",
+  "icons": [
+    { "src": "images/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "images/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "images/icon-maskable.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

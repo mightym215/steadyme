@@ -599,7 +599,7 @@ const open = {
       h('div', { class: 'acts' }, h('button', { type: 'button', class: 'btn', onclick: () => file('steadyme.ics', writeCalendar(state, now()), 'text/calendar') }, 'Download my plan')),
       h('h3', {}, 'Plan it again from scratch'), h('p', {}, 'Normally SteadyMe moves as little as it can. This ignores where things are now.'),
       h('div', { class: 'acts' }, h('button', { type: 'button', class: 'btn quiet', onclick: () => { const p = makePlan(state, now(), { fresh: true }); const next = { ...state, plan: p.sessions }; preview = { state: next, short: p.short, says: 'A fresh plan', diff: compare(state, next, now()), before: state }; $('sheet').close(); render(); } }, 'Start the plan over')),
-      h('h3', {}, 'Your data'), h('p', {}, state.sample ? "You're looking at the sample week. Nothing is saved." : 'Everything stays in this browser. There is no account and no server.'),
+      h('h3', {}, 'Your data'), h('p', {}, state.sample ? "You're looking at the sample week. Nothing is saved." : 'Everything stays in this browser. There is no account and no server, and it works without internet. Add it to your home screen to use it like an app.'),
       h('div', { class: 'acts' },
         !state.sample && h('button', { type: 'button', class: 'btn quiet', onclick: () => file('steadyme-backup.json', JSON.stringify(state), 'application/json') }, 'Download a backup'),
         h('label', { class: 'btn quiet pick' }, 'Load a backup', h('input', { type: 'file', accept: '.json,application/json', onchange: (e) => restore(e.target.files[0]) })),
@@ -626,3 +626,5 @@ setInterval(() => {
   if (now().date !== seen) { seen = now().date; begin(); } else if (!preview && !$('sheet').open && document.activeElement?.tagName !== 'INPUT') render();
 }, 60000);
 
+// Works with no signal after the first visit. A browser that refuses still gets the normal page.
+navigator.serviceWorker?.register('sw.js').catch(() => {});
