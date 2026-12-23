@@ -4,6 +4,7 @@ import { makePlan, waysOut } from './planner.js';
 import { compare, firstThings, whyHere } from './explain.js';
 import { understand } from './language.js';
 import { readCalendar, writeCalendar } from './ics.js';
+import { readBackup } from './backup.js';
 import { sampleWeek } from './sample.js';
 
 const $ = (id) => document.getElementById(id);
@@ -578,6 +579,18 @@ const open = {
       a.click();
       setTimeout(() => URL.revokeObjectURL(a.href), 1000);
     };
+    const wrong = h('p', { role: 'alert', vars: { color: 'var(--alert)', 'font-weight': 600 } });
+    const restore = async (chosen) => {
+      if (!chosen) return;
+      try {
+        const { state: back, lost } = readBackup(await chosen.text());
+        $('sheet').close();
+        week = day = 0;
+        commit(plan(back), lost ? `Your week is back, except ${lost} thing${lost === 1 ? '' : 's'} the file had wrong` : 'Your week is back');
+      } catch (e) {
+        wrong.textContent = e.message;
+      }
+    };
     sheet(h('h2', {}, 'More'),
       h('h3', {}, 'Put this plan in your calendar'), h('p', {}, 'Downloads a file you can open with Google, Apple or Outlook.'),
       h('div', { class: 'acts' }, h('button', { type: 'button', class: 'btn', onclick: () => file('steadyme.ics', writeCalendar(state, now()), 'text/calendar') }, 'Download my plan')),
@@ -586,7 +599,9 @@ const open = {
       h('h3', {}, 'Your data'), h('p', {}, state.sample ? "You're looking at the sample week. Nothing is saved." : 'Everything stays in this browser. There is no account and no server.'),
       h('div', { class: 'acts' },
         !state.sample && h('button', { type: 'button', class: 'btn quiet', onclick: () => file('steadyme-backup.json', JSON.stringify(state), 'application/json') }, 'Download a backup'),
+        h('label', { class: 'btn quiet pick' }, 'Load a backup', h('input', { type: 'file', accept: '.json,application/json', onchange: (e) => restore(e.target.files[0]) })),
         h('button', { type: 'button', class: 'btn quiet', onclick: () => { if (!state.sample && !confirm('This clears your week from this browser. Download a backup first if you want it later.')) return; localStorage.removeItem(KEY); $('sheet').close(); past = []; begin(); } }, state.sample ? 'Reset the sample' : 'Clear and show the sample')),
+      wrong,
       h('p', { vars: { 'margin-top': '22px' } }, 'SteadyMe began as a class project at Penn State. ', h('a', { href: 'https://github.com/mightym215/steadyme' }, 'See how it works')));
   },
 };

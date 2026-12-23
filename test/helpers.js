@@ -1,7 +1,8 @@
 import { emptyState } from '../src/model.js';
+import { addDays } from '../src/time.js';
 
 export const now = { date: '2026-10-05', minute: 9 * 60 }; // a Monday
-export const on = (n) => `2026-10-${String(5 + n).padStart(2, '0')}`;
+export const on = (n) => addDays(now.date, n);
 
 export function random(seed) {
   let a = seed;
@@ -44,7 +45,7 @@ export function anyone(seed) {
   }
   for (let i = 0; i < 2 + Math.floor(r() * 3); i++) {
     const start = 960 + Math.floor(r() * 8) * 30;
-    state.events.push({ id: `w${i}`, title: 'Work', date: on(Math.floor(r() * 10)), start, end: start + 240, flexible: r() < 0.3 });
+    state.events.push({ id: `w${i}`, title: 'Work', date: on(Math.floor(r() * 10)), start, end: start + 240, ...(r() < 0.3 && { flexible: true }) });
   }
   const n = 4 + Math.floor(r() * 6);
   for (let i = 0; i < n; i++) {
