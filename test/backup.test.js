@@ -9,6 +9,7 @@ test('200 random weeks come back exactly as they were saved', () => {
   for (let seed = 1; seed <= 200; seed++) {
     let state = seed % 2 ? anyone(seed) : restful(seed);
     state.settings.energy = state.settings.energy.map((e) => Math.min(1, e));
+    state.events.push({ id: 'm', title: 'Chapter meeting', date: now.date, start: 1080, end: 1140, repeat: { month: seed % 4 ? { nth: -1, weekday: seed % 7 } : { day: 1 + (seed % 31) }, every: 2 } });
     state.plan = makePlan(state, now, { tries: 500 }).sessions;
     if (state.plan.length > 1) Object.assign(state.plan[0], { did: true }) && Object.assign(state.plan[1], { pinned: true });
     state = apply(state, { type: 'finish-task', id: state.tasks[0].id, took: 90 });

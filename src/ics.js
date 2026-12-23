@@ -2,7 +2,7 @@
 // one back out. Files are read on this device and never uploaded.
 
 import { addDays, daysBetween, weekday } from './time.js';
-import { KINDS, guessKind } from './model.js';
+import { KINDS, guessKind, happensOn } from './model.js';
 
 const BYDAY = { SU: 0, MO: 1, TU: 2, WE: 3, TH: 4, FR: 5, SA: 6 };
 const clean = (s) => s.replace(/\\n/gi, ' ').replace(/\\([,;\\])/g, '$1').replace(/\s+/g, ' ').trim();
@@ -74,25 +74,30 @@ function duration(text) {
 
 function repeatOf(rule, start, zone) {
   const parts = Object.fromEntries(rule.split(';').map((p) => p.split('=')));
-  const every = +(parts.INTERVAL ?? 1);
-  let days;
-  if (parts.FREQ === 'DAILY' && every === 1) days = [0, 1, 2, 3, 4, 5, 6];
-  else if (parts.FREQ === 'WEEKLY') days = parts.BYDAY ? parts.BYDAY.split(',').map((d) => BYDAY[d.slice(-2)]) : [weekday(start.date)];
-  else return null; // monthly and yearly events rarely fill study time, so take just the first
+  const every = Math.max(1, +(parts.INTERVAL ?? 1) || 1);
+  const by = (parts.BYDAY ?? '').split(',').filter(Boolean);
+  let on;
+  if (parts.FREQ === 'DAILY' && every === 1) on = { days: [0, 1, 2, 3, 4, 5, 6] };
+  else if (parts.FREQ === 'WEEKLY') on = { days: by.length ? by.map((d) => BYDAY[d.slice(-2)]) : [weekday(start.date)] };
+  else if (parts.FREQ === 'MONTHLY' && by.length < 2 && !/,/.test(parts.BYMONTHDAY ?? '')) {
+    // "The second Tuesday" is written 2TU, or as TU plus a position.
+    const nth = by.length ? parseInt(by[0], 10) || +(parts.BYSETPOS ?? 0) : 0;
+    if (by.length && !nth) return null;
+    on = { month: nth ? { nth, weekday: BYDAY[by[0].slice(-2)] } : { day: +(parts.BYMONTHDAY ?? start.date.slice(8)) } };
+  } else return null; // yearly and unusual patterns rarely fill study time, so take just the first
+  const repeat = { ...on, ...(every > 1 && { every }) };
   let until = parts.UNTIL ? when({ value: parts.UNTIL, params: {} }, zone)?.date : undefined;
   if (parts.COUNT) {
     // Walk forward until that many have happened.
     let left = +parts.COUNT;
-    let date = start.date;
-    const monday = (d) => addDays(d, -((weekday(d) + 6) % 7));
-    for (let i = 0; i < 2000 && left > 0; i++, date = addDays(date, 1)) {
-      if (days.includes(weekday(date)) && (daysBetween(monday(start.date), monday(date)) / 7) % every === 0) {
+    for (let i = 0, date = start.date; i < 4000 && left > 0; i++, date = addDays(date, 1)) {
+      if (happensOn({ date: start.date, repeat }, date)) {
         left--;
         until = date;
       }
     }
   }
-  return { days, ...(every > 1 && { every }), ...(until && { until }) };
+  return { ...repeat, ...(until && { until }) };
 }
 
 /**

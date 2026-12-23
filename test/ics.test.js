@@ -2,6 +2,8 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readCalendar, writeCalendar } from '../src/ics.js';
 import { on, now, student } from './helpers.js';
+import { happensOn, howOften } from '../src/model.js';
+import { addDays } from '../src/time.js';
 import { makePlan } from '../src/planner.js';
 
 const wrap = (...events) => `BEGIN:VCALENDAR\r\nVERSION:2.0\r\n${events.map((e) => `BEGIN:VEVENT\r\n${e.join('\r\n')}\r\nEND:VEVENT`).join('\r\n')}\r\nEND:VCALENDAR\r\n`;
@@ -63,4 +65,23 @@ test('an exported plan reads back as the same sessions', () => {
   state.plan = makePlan(state, now, { tries: 2000 }).sessions;
   const { events } = readCalendar(writeCalendar(state, now), { today: on(0), zone: 'America/New_York' });
   assert.deepEqual(events.map((e) => [e.date, e.start, e.end]), state.plan.map((s) => [s.date, s.start, s.end]));
+});
+
+test('monthly events land on the right days', () => {
+  const days = (start, rule, n = 6) => {
+    const [event] = read([`UID:m${rule}`, `DTSTART;TZID=America/New_York:${start}T180000`, `DTEND;TZID=America/New_York:${start}T190000`, `RRULE:${rule}`, 'SUMMARY:Chapter meeting']).events;
+    const out = [];
+    for (let i = 0, d = event.date; i < 1500 && out.length < n; i++, d = addDays(d, 1)) if (happensOn(event, d)) out.push(d);
+    return [howOften(event.repeat), ...out];
+  };
+  assert.deepEqual(days('20261013', 'FREQ=MONTHLY;BYDAY=2TU', 4), ['monthly on the second Tue', '2026-10-13', '2026-11-10', '2026-12-08', '2027-01-12']);
+  assert.deepEqual(days('20261030', 'FREQ=MONTHLY;BYDAY=FR;BYSETPOS=-1', 3), ['monthly on the last Fri', '2026-10-30', '2026-11-27', '2026-12-25']);
+  assert.deepEqual(days('20261031', 'FREQ=MONTHLY', 4), ['monthly on the 31st', '2026-10-31', '2026-12-31', '2027-01-31', '2027-03-31'], 'months without a 31st are skipped');
+  assert.deepEqual(days('20261015', 'FREQ=MONTHLY;INTERVAL=2;BYMONTHDAY=15;COUNT=3'), ['every other month on the 15th', '2026-10-15', '2026-12-15', '2027-02-15']);
+  assert.deepEqual(days('20261031', 'FREQ=MONTHLY;BYMONTHDAY=-1;UNTIL=20270301T045959Z'), ['monthly on the last day', '2026-10-31', '2026-11-30', '2026-12-31', '2027-01-31', '2027-02-28']);
+});
+
+test('a repeat it cannot follow is taken once, not guessed', () => {
+  const { events } = read(['UID:y', 'DTSTART;TZID=America/New_York:20261020T180000', 'DTEND;TZID=America/New_York:20261020T190000', 'RRULE:FREQ=YEARLY', 'SUMMARY:Banquet']);
+  assert.equal(events[0].repeat, undefined);
 });

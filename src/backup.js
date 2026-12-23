@@ -14,6 +14,10 @@ function readRepeat(r) {
   const until = isDate(r.until) && { until: r.until };
   const every = whole(r.every, 2, 52) && { every: r.every };
   const days = DAYS(r.days);
+  const { day, nth, weekday } = r.month ?? {};
+  const isDay = (whole(day, 1, 31) || whole(day, -31, -1)) && { day };
+  const isNth = (whole(nth, 1, 5) || whole(nth, -5, -1)) && whole(weekday, 0, 6) && { nth, weekday };
+  if (isDay || isNth) return { month: isDay || isNth, ...every, ...until };
   return days.length ? { days, ...every, ...until } : null;
 }
 

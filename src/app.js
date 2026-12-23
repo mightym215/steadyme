@@ -1,5 +1,5 @@
 import { NAMES, addDays, weekday, clock, dayLabel, dayName, daysBetween, long, rightNow, shortDate, span } from './time.js';
-import { KINDS, apply, busyOn, emptyState, expected, guessKind, newId, paceOf } from './model.js';
+import { KINDS, apply, busyOn, emptyState, expected, guessKind, howOften, newId, paceOf } from './model.js';
 import { makePlan, waysOut } from './planner.js';
 import { compare, firstThings, whyHere } from './explain.js';
 import { understand } from './language.js';
@@ -454,7 +454,7 @@ const open = {
     if (busyWithPreview()) return;
     sheet(
       h('h2', {}, e.title),
-      h('p', {}, `${dayLabel(date, now().date)}${e.allDay ? ', all day' : `, ${span(e.start, e.end)}`}.${e.repeat ? ` Repeats ${e.repeat.days.length === 7 ? 'every day' : `every ${e.repeat.days.map((d) => ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'][d]).join(', ')}`}.` : ''}`),
+      h('p', {}, `${dayLabel(date, now().date)}${e.allDay ? ', all day' : `, ${span(e.start, e.end)}`}.${e.repeat ? ` Repeats ${howOften(e.repeat)}.` : ''}`),
       h('label', { class: 'f', vars: { display: 'flex', gap: '10px', 'align-items': 'center' } }, h('input', { type: 'checkbox', checked: !!e.flexible, vars: { width: '22px', height: '22px' }, onchange: (ev) => { state = { ...state, events: state.events.map((x) => (x.id === e.id ? { ...x, flexible: ev.target.checked } : x)) }; save(); } }), 'I could skip this in a busy week'),
       h('div', { class: 'acts' },
         h('button', { type: 'button', class: 'btn', onclick: () => propose({ type: 'drop-event', id: e.id, date: e.repeat ? date : undefined }, e.repeat ? `No ${e.title} ${dayLabel(date, now().date).replace(/^To/, 'to')}` : `${e.title} is off`) }, e.repeat ? 'Skip this one' : 'Take it off'),
@@ -569,7 +569,7 @@ const open = {
       h('p', {}, [fresh.length && `${count(fresh.length, 'new assignment')}`, moved.length && count(moved.length, 'changed due date'), plans.length && count(plans.length, 'class or plan').replace('class or plans', 'classes and plans')].filter(Boolean).join(', ') || 'Nothing new since last time.', fresh.length ? '. The times are guesses from the names, so fix any that look off.' : ''),
       h('ul', { class: 'found' },
         fresh.map((t, i) => h('li', {}, h('input', { type: 'checkbox', id: `t${i}`, name: `t${i}`, checked: true }), h('label', { for: `t${i}` }, t.title, h('small', {}, [t.course, dueText(t)].filter(Boolean).join(', '))), h('select', { name: `m${i}`, 'aria-label': `Time for ${t.title}` }, sizes(t.minutes)))),
-        plans.map((x, i) => h('li', {}, h('input', { type: 'checkbox', id: `e${i}`, name: `e${i}`, checked: true }), h('label', { for: `e${i}` }, x.title, h('small', {}, x.repeat ? `${x.repeat.days.map((d) => ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'][d]).join(', ')}, ${span(x.start, x.end)}` : `${dayLabel(x.date, now().date)}, ${span(x.start, x.end)}`))))),
+        plans.map((x, i) => h('li', {}, h('input', { type: 'checkbox', id: `e${i}`, name: `e${i}`, checked: true }), h('label', { for: `e${i}` }, x.title, h('small', {}, x.repeat ? `${howOften(x.repeat).replace(/^./, (c) => c.toUpperCase())}, ${span(x.start, x.end)}` : `${dayLabel(x.date, now().date)}, ${span(x.start, x.end)}`))))),
       skipped > 0 && h('p', {}, `Left out ${skipped} that ${skipped === 1 ? 'was' : 'were'} over already or marked all day.`),
       h('div', { class: 'acts' }, h('button', { class: 'btn' }, 'Plan my week')));
     sheet(form);
